@@ -1,0 +1,174 @@
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f1f5f9;
+    margin: 0;
+    min-height: 100vh;
+    color: #1e293b;
+}
+
+/* Contenedor general */
+#xat {
+    display: flex;
+    gap: 20px;
+    padding: 25px;
+    height: 100vh;
+}
+
+/* Lista de usuarios */
+#usuaris {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: 250px;
+    flex-shrink: 0;
+    padding: 20px;
+    background-color: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    overflow-y: auto;
+}
+
+.btn-user {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    background-color: #f1f5f9;
+    color: #334155;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.btn-user:hover {
+    background-color: #dbeafe;
+}
+
+/* Zona completa del chat */
+#form_missa {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    background-color: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+/* Zona de mensajes: ocupa el espacio superior */
+#missatges {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    gap: 10px;
+    padding: 20px;
+    border: none;
+    margin: 0;
+    background-color: #f8fafc;
+}
+
+/* Mensajes enviados */
+.enviat {
+    align-self: flex-end;
+    max-width: 75%;
+    padding: 10px 14px;
+    border-radius: 16px 16px 4px 16px;
+    background-color: #2563eb;
+    color: white;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+/* Mensajes recibidos */
+.rebut {
+    align-self: flex-start;
+    max-width: 75%;
+    padding: 10px 14px;
+    border-radius: 16px 16px 16px 4px;
+    background-color: #e2e8f0;
+    color: #1e293b;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+/* Formulario inferior para escribir */
+#form_enviar {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 15px;
+    background-color: white;
+    border-top: 1px solid #e2e8f0;
+}
+
+/* Campo de escritura */
+#missatge {
+    flex: 1;
+    min-width: 0;
+    min-height: 45px;
+    max-height: 120px;
+    resize: vertical;
+    padding: 12px 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    background-color: #f8fafc;
+    color: #1e293b;
+    font: inherit;
+    outline: none;
+}
+
+#missatge:focus {
+    border-color: #3b82f6;
+    background-color: white;
+}
+
+/* Botón de enviar */
+#form_enviar button {
+    min-height: 45px;
+    padding: 0 22px;
+    border: none;
+    border-radius: 12px;
+    background-color: #2563eb;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+#form_enviar button:hover {
+    background-color: #1d4ed8;
+}
+#penjar {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 10px;
+    background-color: #dc3545;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+#penjar:hover {
+    background-color: #bb2d3b;
+}
+
+#penjar:active {
+    transform: scale(0.99);
+}
+

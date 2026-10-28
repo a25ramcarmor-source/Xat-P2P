@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <title>Document</title>
+</head>
+
+<body>
+    <h1 id="titulo">Xat P2P
+    </h1>
+    <div id="xat">
+
+        <div id="usuaris">
+
+        </div>
+
+        <div id="form_missa">
+
+            <h3 id="nom_xat">Selecciona un usuario</h3>
+            <button id="penjar" type="button" hidden>
+                Penjar
+            </button>
+            <div id="missatges">
+                <!-- Mensajes creados con JavaScript -->
+            </div>
+
+            <form id="form_enviar">
+
+                <textarea id="missatge" placeholder="Escribe un mensaje..."></textarea>
+                <button type="submit">Enviar</button>
+            </form>
+
+        </div>
+
+    </div>
+    <script src="https://unpkg.com/simple-peer@9.11.1/simplepeer.min.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="funcions.js"></script>
+</body>
+
+</html>
