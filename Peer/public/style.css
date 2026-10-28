@@ -9,14 +9,17 @@ body {
     margin: 0;
     min-height: 100vh;
     color: #1e293b;
+    text-align: center;
+    overflow-y: hidden;
 }
+
 
 /* Contenedor general */
 #xat {
     display: flex;
     gap: 20px;
     padding: 25px;
-    height: 100vh;
+    height: 80vh;
 }
 
 /* Lista de usuarios */
