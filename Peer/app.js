@@ -1,10 +1,15 @@
 
+const path = require('path');
+const fs = require('fs');
 const express = require('express');
 const app = express();
-const http = require('http');
+const https = require('https');
+const key = fs.readFileSync('cert.key') ;
+const cert = fs.readFileSync('cert.crt');
 const { Server } = require('socket.io');
-const server = http.createServer(app);
-const path = require('path');
+const server = https.createServer({key,cert},app);
+
+
 
 const port = 3000;
 const usuarios = new Map();

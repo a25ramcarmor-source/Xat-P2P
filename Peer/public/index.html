@@ -17,13 +17,22 @@
         <div id="usuaris">
 
         </div>
-
+        <div id="videos">
+            <video id="videoLocal" width="240" height="230" autoplay playsinline controls></video>
+            <video id="videoRemot" width="240" height="230" autoplay playsinline controls></video>
+        </div>
         <div id="form_missa">
 
             <h3 id="nom_xat">Selecciona un usuario</h3>
-            <button id="penjar" type="button" hidden>
-                Penjar
-            </button>
+            <div id="accions">
+                <button id="penjar" type="button">
+                    Penjar
+                </button>
+                <button type="button" id="comp_ptn">
+                    Compartir pantalla
+                </button>
+            </div>
+
             <div id="missatges">
                 <!-- Mensajes creados con JavaScript -->
             </div>

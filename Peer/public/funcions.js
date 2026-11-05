@@ -3,7 +3,16 @@ let xat = document.getElementById('xat');
 let usuaris = document.getElementById('usuaris');
 let titulo = document.getElementById('titulo');
 let botoPenjar = document.getElementById('penjar');
+const localStream = document.getElementById('videoLocal');
+const remoteStream = document.getElementById('videoRemot');
 xat.hidden = true;
+const videos = document.getElementById('videos');
+const compartir_btn = document.getElementById('comp_ptn');
+let allowShare = false;
+if(allowShare){
+    compartir_btn.textContent = 'Dejar de compartir';
+    videos.style.visibility = visible;
+}
 
 let username = '';
 
@@ -51,14 +60,21 @@ socket.on('Usuarios', (listadeusuarios, ocupadosIds) => {
 let peer;
 let usuarioSeleccionado;
 let nombreOtroUsuario = '';
-
+let stream;
 let missatges = document.getElementById('missatges');
 let formEnviar = document.getElementById('form_enviar');
 let inputMissatge = document.getElementById('missatge');
 let nomXat = document.getElementById('nom_xat');
 
+//Boton para compartitr pantalla
+compartir_btn.addEventListener('click', (c) => {
+    allowShare = true;
+
+});
+
 // Cuando pulsamos el botón de un usuario
-usuaris.addEventListener('click', (e) => {
+usuaris.addEventListener('click', async (e) => {
+
 
 
     if (e.target.classList.contains('btn-user')) {
@@ -67,16 +83,25 @@ usuaris.addEventListener('click', (e) => {
         }
         usuarioSeleccionado = e.target.id;
         nombreOtroUsuario = e.target.textContent;
-
         nomXat.textContent = 'Xat amb ' + nombreOtroUsuario;
         botoPenjar.hidden = false;
         missatges.innerHTML = '';
 
+        if (allowShare) {
+            stream = await navigator.mediaDevices.getDisplayMedia({
+                video: true,
+                audio: false
+            });
+            localStream.srcObject(stream);
+        }
+
         // Iniciar la conexión P2P
         peer = new SimplePeer({
             initiator: true,
-            trickle: false
+            trickle: false,
+            stream: stream
         });
+
 
         peer.on('signal', (data) => {
             socket.emit('oferta', {
@@ -84,6 +109,9 @@ usuaris.addEventListener('click', (e) => {
                 nombre: username,
                 datos: data
             });
+        });
+        peer.on('stream', (stream) => {
+            remoteStream.srcObject(stream);
         });
 
         peer.on('connect', () => {
@@ -104,7 +132,6 @@ usuaris.addEventListener('click', (e) => {
 socket.on('oferta', (mensaje) => {
     usuarioSeleccionado = mensaje.emisor;
     nombreOtroUsuario = mensaje.nombre;
-
     nomXat.textContent = 'Xat amb ' + nombreOtroUsuario;
     botoPenjar.hidden = false;
     missatges.innerHTML = '';
@@ -131,6 +158,9 @@ socket.on('oferta', (mensaje) => {
 
     peer.on('error', (err) => {
         console.log(err);
+    });
+    peer.on('stream', (stream) => {
+        remoteStream.srcObject = stream;
     });
 
     peer.signal(mensaje.datos);
@@ -176,6 +206,11 @@ botoPenjar.addEventListener('click', () => {
     if (peer) {
         peer.destroy();
         peer = null;
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            stream = null;
+            localStream.srcObject = null;
+        }
     }
 
     botoPenjar.hidden = true;
