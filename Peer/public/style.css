@@ -194,9 +194,16 @@ body {
 #penjar:active {
     transform: scale(0.99);
 }
-#videos{
+#videos {
     display: flex;
-    flex-direction: column;
-    gap: 20px;
-    visibility: hidden;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+#videos video {
+    width: 400px;
+    max-width: 45%;
+    border-radius: 10px;
+    background: black;
 }

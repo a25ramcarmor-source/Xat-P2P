@@ -1,18 +1,21 @@
 
 let xat = document.getElementById('xat');
 let usuaris = document.getElementById('usuaris');
-let titulo = document.getElementById('titulo');
 let botoPenjar = document.getElementById('penjar');
+let compartir_btn = document.getElementById('comp_ptn');
+
 const localStream = document.getElementById('videoLocal');
 const remoteStream = document.getElementById('videoRemot');
-xat.hidden = true;
 const videos = document.getElementById('videos');
-const compartir_btn = document.getElementById('comp_ptn');
-let allowShare = false;
-if(allowShare){
-    compartir_btn.textContent = 'Dejar de compartir';
-    videos.style.visibility = visible;
-}
+
+let missatges = document.getElementById('missatges');
+let formEnviar = document.getElementById('form_enviar');
+let inputMissatge = document.getElementById('missatge');
+let nomXat = document.getElementById('nom_xat');
+
+xat.hidden = true;
+videos.style.visibility = 'hidden';
+compartir_btn.disabled = true;
 
 let username = '';
 
@@ -35,12 +38,21 @@ const socket = io({
     }
 });
 
+let peer;
+let usuarioSeleccionado;
+let nombreOtroUsuario = '';
+let stream = null;
+
+
 // Pintar los usuarios conectados
 socket.on('Usuarios', (listadeusuarios, ocupadosIds) => {
+
     usuaris.querySelectorAll('.btn-user').forEach(boton => boton.remove());
 
     listadeusuarios.forEach(([id, nom]) => {
+
         if (id !== socket.id) {
+
             const boton = document.createElement('button');
 
             boton.id = id;
@@ -57,124 +69,238 @@ socket.on('Usuarios', (listadeusuarios, ocupadosIds) => {
     });
 });
 
-let peer;
-let usuarioSeleccionado;
-let nombreOtroUsuario = '';
-let stream;
-let missatges = document.getElementById('missatges');
-let formEnviar = document.getElementById('form_enviar');
-let inputMissatge = document.getElementById('missatge');
-let nomXat = document.getElementById('nom_xat');
 
-//Boton para compartitr pantalla
-compartir_btn.addEventListener('click', (c) => {
-    allowShare = true;
+// Crear y configurar el Peer
+function crearPeer(initiator) {
 
-});
+    peer = new SimplePeer({
+        initiator: initiator,
+        trickle: false
+    });
 
-// Cuando pulsamos el botón de un usuario
-usuaris.addEventListener('click', async (e) => {
+    // Controlar las señales de WebRTC
+    let primeraSenal = true;
+
+    peer.on('signal', (data) => {
+
+        if (primeraSenal) {
+
+            primeraSenal = false;
+
+            if (initiator) {
+
+                // Primera oferta
+                socket.emit('oferta', {
+                    destinatario: usuarioSeleccionado,
+                    nombre: username,
+                    datos: data
+                });
+
+            } else {
+
+                // Primera respuesta
+                socket.emit('respuesta', {
+                    destinatario: usuarioSeleccionado,
+                    datos: data
+                });
+            }
+
+        } else {
+
+            // Nuevas señales para renegociar la conexión
+            socket.emit('senal', {
+                destinatario: usuarioSeleccionado,
+                datos: data
+            });
+        }
+    });
 
 
+    // Recibir pantalla del otro usuario
+    peer.on('stream', (mediaStream) => {
+
+        remoteStream.srcObject = mediaStream;
+        videos.style.visibility = 'visible';
+
+        remoteStream.play().catch(err => console.log(err));
+
+        // Detectar cuando termina el vídeo recibido
+        mediaStream.getTracks().forEach(track => {
+
+            track.addEventListener('ended', () => {
+
+                if (mediaStream.getTracks().every(t => t.readyState === 'ended')) {
+                    remoteStream.srcObject = null;
+                }
+
+            });
+
+        });
+
+    });
+
+
+    peer.on('connect', () => {
+
+        console.log('Conectado por P2P');
+
+        compartir_btn.disabled = false;
+
+    });
+
+
+    peer.on('data', (data) => {
+
+        mostrarMissatge(nombreOtroUsuario + ': ' + data.toString(), 'rebut');
+
+    });
+
+
+    peer.on('error', (err) => {
+
+        console.log(err);
+
+    });
+
+}
+
+
+// Seleccionar un usuario e iniciar el chat
+usuaris.addEventListener('click', (e) => {
 
     if (e.target.classList.contains('btn-user')) {
+
         if (peer) {
             return;
         }
+
         usuarioSeleccionado = e.target.id;
         nombreOtroUsuario = e.target.textContent;
+
         nomXat.textContent = 'Xat amb ' + nombreOtroUsuario;
         botoPenjar.hidden = false;
         missatges.innerHTML = '';
 
-        if (allowShare) {
-            stream = await navigator.mediaDevices.getDisplayMedia({
-                video: true,
-                audio: false
-            });
-            localStream.srcObject(stream);
-        }
+        crearPeer(true);
 
-        // Iniciar la conexión P2P
-        peer = new SimplePeer({
-            initiator: true,
-            trickle: false,
-            stream: stream
-        });
-
-
-        peer.on('signal', (data) => {
-            socket.emit('oferta', {
-                destinatario: usuarioSeleccionado,
-                nombre: username,
-                datos: data
-            });
-        });
-        peer.on('stream', (stream) => {
-            remoteStream.srcObject(stream);
-        });
-
-        peer.on('connect', () => {
-            console.log('Conectado por P2P');
-        });
-
-        peer.on('data', (data) => {
-            mostrarMissatge(nombreOtroUsuario + ': ' + data.toString(), 'rebut');
-        });
-
-        peer.on('error', (err) => {
-            console.log(err);
-        });
     }
+
 });
 
-// Recibir la oferta del otro usuario
+
+// Recibir la primera oferta
 socket.on('oferta', (mensaje) => {
+
     usuarioSeleccionado = mensaje.emisor;
     nombreOtroUsuario = mensaje.nombre;
+
     nomXat.textContent = 'Xat amb ' + nombreOtroUsuario;
     botoPenjar.hidden = false;
     missatges.innerHTML = '';
 
-    peer = new SimplePeer({
-        initiator: false,
-        trickle: false
-    });
-
-    peer.on('signal', (data) => {
-        socket.emit('respuesta', {
-            destinatario: mensaje.emisor,
-            datos: data
-        });
-    });
-
-    peer.on('connect', () => {
-        console.log('Conectado por P2P');
-    });
-
-    peer.on('data', (data) => {
-        mostrarMissatge(nombreOtroUsuario + ': ' + data.toString(), 'rebut');
-    });
-
-    peer.on('error', (err) => {
-        console.log(err);
-    });
-    peer.on('stream', (stream) => {
-        remoteStream.srcObject = stream;
-    });
+    crearPeer(false);
 
     peer.signal(mensaje.datos);
+
 });
 
-// Recibir la respuesta
+
+// Recibir la primera respuesta
 socket.on('respuesta', (mensaje) => {
+
     if (peer) {
         peer.signal(mensaje.datos);
     }
+
 });
 
-// Mostrar un mensaje en pantalla
+
+// Recibir nuevas señales de renegociación
+socket.on('senal', (mensaje) => {
+
+    if (peer) {
+        peer.signal(mensaje.datos);
+    }
+
+});
+
+
+// Compartir pantalla
+compartir_btn.addEventListener('click', async () => {
+
+    // Si no hay conexión, no podemos compartir
+    if (!peer || !peer.connected) {
+        return;
+    }
+
+    // Si ya estamos compartiendo, detenemos la pantalla
+    if (stream) {
+
+        detenerCompartir();
+        return;
+
+    }
+
+    try {
+
+        stream = await navigator.mediaDevices.getDisplayMedia({
+            video: true,
+            audio: false
+        });
+
+        localStream.srcObject = stream;
+        videos.style.visibility = 'visible';
+
+        // Añadir la pantalla a la conexión P2P
+        peer.addStream(stream);
+
+        compartir_btn.textContent = 'Dejar de compartir';
+
+        // Detectar cuando el usuario detiene la pantalla
+        stream.getVideoTracks()[0].addEventListener('ended', () => {
+
+            detenerCompartir();
+
+        });
+
+    } catch (err) {
+
+        console.log('Error al compartir pantalla:', err);
+
+    }
+
+});
+
+
+// Detener la pantalla sin cerrar el chat
+function detenerCompartir() {
+
+    if (!stream) {
+        return;
+    }
+
+    let streamActual = stream;
+
+    stream = null;
+
+    // Eliminar la pantalla de la conexión P2P
+    if (peer) {
+        peer.removeStream(streamActual);
+    }
+
+    // Detener la captura
+    streamActual.getTracks().forEach(track => track.stop());
+
+    localStream.srcObject = null;
+
+    compartir_btn.textContent = 'Compartir pantalla';
+
+}
+
+
+// Mostrar mensajes
 function mostrarMissatge(text, tipus) {
+
     let missatge = document.createElement('p');
 
     missatge.textContent = text;
@@ -182,66 +308,91 @@ function mostrarMissatge(text, tipus) {
 
     missatges.appendChild(missatge);
     missatges.scrollTop = missatges.scrollHeight;
+
 }
 
-// Enviar un mensaje
+
+// Enviar mensajes
 formEnviar.addEventListener('submit', (e) => {
+
     e.preventDefault();
 
     let text = inputMissatge.value.trim();
 
     if (text !== '' && peer && peer.connected) {
+
         peer.send(text);
 
         mostrarMissatge('Yo: ' + text, 'enviat');
 
         inputMissatge.value = '';
+
     }
+
 });
 
 
-botoPenjar.addEventListener('click', () => {
-    socket.emit('penjar');
+// Limpiar la llamada
+function limpiarLlamada() {
+
+    if (stream) {
+
+        let streamActual = stream;
+        stream = null;
+
+        streamActual.getTracks().forEach(track => track.stop());
+
+    }
 
     if (peer) {
+
         peer.destroy();
         peer = null;
-        if (stream) {
-            stream.getTracks().forEach(track => track.stop());
-            stream = null;
-            localStream.srcObject = null;
-        }
+
     }
+
+    localStream.srcObject = null;
+    remoteStream.srcObject = null;
+
+    videos.style.visibility = 'hidden';
+
+    compartir_btn.textContent = 'Compartir pantalla';
+    compartir_btn.disabled = true;
 
     botoPenjar.hidden = true;
+
     nomXat.textContent = 'Selecciona un usuario';
     missatges.innerHTML = '';
-});
-
-socket.on('fiXat', () => {
-    if (peer) {
-        peer.destroy();
-        peer = null;
-    }
-
-    botoPenjar.hidden = true;
-    nomXat.textContent = 'Selecciona un usuario';
-    missatges.innerHTML = '';
-});
-
-socket.on('usuariOcupat', () => {
-    if (peer) {
-        peer.destroy();
-        peer = null;
-    }
 
     usuarioSeleccionado = null;
     nombreOtroUsuario = '';
 
-    botoPenjar.hidden = true;
-    nomXat.textContent = 'Selecciona un usuario';
-    missatges.innerHTML = '';
+}
 
-    alert('Aquest usuari ja està en un xat.');
+
+// Colgar llamada
+botoPenjar.addEventListener('click', () => {
+
+    socket.emit('penjar');
+
+    limpiarLlamada();
+
 });
 
+
+// El otro usuario ha colgado
+socket.on('fiXat', () => {
+
+    limpiarLlamada();
+
+});
+
+
+// Usuario ocupado
+socket.on('usuariOcupat', () => {
+
+    limpiarLlamada();
+
+    alert('Aquest usuari ja està en un xat.');
+
+});

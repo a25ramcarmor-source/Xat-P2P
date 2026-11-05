@@ -4,10 +4,10 @@ const fs = require('fs');
 const express = require('express');
 const app = express();
 const https = require('https');
-const key = fs.readFileSync('cert.key') ;
+const key = fs.readFileSync('cert.key');
 const cert = fs.readFileSync('cert.crt');
 const { Server } = require('socket.io');
-const server = https.createServer({key,cert},app);
+const server = https.createServer({ key, cert }, app);
 
 
 
@@ -87,6 +87,22 @@ io.on('connection', (socket) => {
             });
         }
     });
+
+    socket.on('senal', (mensaje) => {
+
+        // Comprobar que los dos usuarios siguen conectados
+        // y que pertenecen al mismo chat
+        if (ocupados.get(socket.id) === mensaje.destinatario) {
+
+            io.to(mensaje.destinatario).emit('senal', {
+                emisor: socket.id,
+                datos: mensaje.datos
+            });
+
+        }
+
+    });
+
 
     // Cuando uno cuelga
     socket.on('penjar', () => {
